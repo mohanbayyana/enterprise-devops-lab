@@ -19,6 +19,15 @@ jobs:
           java-version: '17'
           cache: maven
       - run: mvn -B clean verify
+      - name: Dependency vulnerability scan (Trivy SCA)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln
+          severity: CRITICAL,HIGH
+          exit-code: '1'
+          ignore-unfixed: true
       - name: SonarQube Cloud analysis and quality gate
         if: ${{ vars.SONAR_PROJECT_KEY != '' && vars.SONAR_ORGANIZATION != '' }}
         env:
@@ -114,6 +123,14 @@ jobs:
           trap 'kill "$PID" || true' EXIT
           curl --retry 15 --retry-connrefused --retry-delay 2 --fail http://localhost:8080/health
           test "$(curl --fail --silent http://localhost:8080/hello)" = "Hello DevOps"
+      - name: Capture application logs
+        if: always()
+        run: kubectl logs -l app.kubernetes.io/instance=devops-demo --all-containers=true --tail=100 > application.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: application-logs
+          path: application.log
       - name: Diagnostics
         if: failure()
         run: |
