@@ -10,3 +10,5 @@ permissions:
 jobs:
   ci:
     uses: ./.github/workflows/reusable-ci.yml
+    secrets:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
