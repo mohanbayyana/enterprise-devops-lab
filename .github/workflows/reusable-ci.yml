@@ -90,3 +90,33 @@ jobs:
         with:
           name: kubernetes-manifests
           path: rendered-manifests.yaml
+  kubernetes-smoke:
+    needs: [container, helm]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create temporary Kubernetes cluster
+        uses: helm/kind-action@v1.12.0
+        with:
+          cluster_name: devops-lab
+      - name: Deploy published image
+        run: |
+          helm upgrade --install devops-demo helm/devops-demo --set-string image.tag="$GITHUB_SHA" --wait --timeout 5m
+          kubectl get pods,svc
+      - name: Smoke test
+        run: |
+          kubectl port-forward svc/devops-demo 8080:8080 > /tmp/port-forward.log 2>&1 &
+          PID=$!
+          trap 'kill "$PID" || true' EXIT
+          curl --retry 15 --retry-connrefused --retry-delay 2 --fail http://localhost:8080/health
+          test "$(curl --fail --silent http://localhost:8080/hello)" = "Hello DevOps"
+      - name: Diagnostics
+        if: failure()
+        run: |
+          kubectl get pods,svc
+          kubectl describe pods
+          kubectl logs -l app.kubernetes.io/instance=devops-demo --tail=100
