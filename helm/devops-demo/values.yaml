@@ -1,0 +1,7 @@
+replicaCount: 1
+image:
+  repository: ghcr.io/mohanbayyana/enterprise-devops-lab
+  tag: "85fd95473aac169a994582728032d0cc435e6bf2"
+  pullPolicy: IfNotPresent
+service:
+  port: 8080
