@@ -1,0 +1,39 @@
+name: Promote tested image
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: Previously tested main commit SHA
+        required: true
+        type: string
+permissions:
+  contents: read
+  packages: read
+jobs:
+  uat:
+    environment: uat
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: helm/kind-action@v1.12.0
+      - name: Validate UAT deployment
+        env:
+          IMAGE_TAG: ${{ inputs.image_tag }}
+        run: |
+          [[ "$IMAGE_TAG" =~ ^[0-9a-f]{40}$ ]]
+          helm upgrade --install devops-demo helm/devops-demo -f helm/devops-demo/values-uat.yaml --set-string image.tag="$IMAGE_TAG" --wait --timeout 5m
+          kubectl rollout status deployment/devops-demo
+  prod:
+    needs: uat
+    environment: prod
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: helm/kind-action@v1.12.0
+      - name: Validate production configuration
+        env:
+          IMAGE_TAG: ${{ inputs.image_tag }}
+        run: |
+          [[ "$IMAGE_TAG" =~ ^[0-9a-f]{40}$ ]]
+          helm upgrade --install devops-demo helm/devops-demo -f helm/devops-demo/values-prod.yaml --set-string image.tag="$IMAGE_TAG" --wait --timeout 5m
+          kubectl rollout status deployment/devops-demo
