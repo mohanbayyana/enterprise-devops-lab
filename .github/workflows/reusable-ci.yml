@@ -38,11 +38,21 @@ jobs:
           path: |
             target/site/jacoco/
             target/surefire-reports/
+      - name: Upload tested application JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: application-jar
+          path: target/devops-demo-1.0.0.jar
+          if-no-files-found: error
   container:
     needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: application-jar
+          path: target
       - run: docker build -t devops-demo:ci .
       - uses: aquasecurity/trivy-action@v0.36.0
         with:
