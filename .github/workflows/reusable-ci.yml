@@ -75,3 +75,18 @@ jobs:
           docker tag devops-demo:ci "$IMAGE:$GITHUB_SHA"
           docker push "$IMAGE:$GITHUB_SHA"
           docker logout ghcr.io
+  helm:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Helm chart
+        run: |
+          helm version
+          helm lint helm/devops-demo
+          helm template devops-demo helm/devops-demo > rendered-manifests.yaml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kubernetes-manifests
+          path: rendered-manifests.yaml
